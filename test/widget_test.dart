@@ -113,6 +113,9 @@ void main() {
 
     expect(find.text('Login'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Citizen'), findsNothing);
+    expect(find.text('Admin'), findsNothing);
+    expect(find.text('test@infraksyon.local'), findsNothing);
     expect(find.text('Forgot Password?'), findsOneWidget);
     expect(find.text('Register for free'), findsOneWidget);
 

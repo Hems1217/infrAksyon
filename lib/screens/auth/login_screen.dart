@@ -19,8 +19,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailCtrl = TextEditingController(text: 'test@infraksyon.local');
-  final _passwordCtrl = TextEditingController(text: 'Password123!');
+  final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
 
   bool _obscurePassword = true;
   bool _loading = false;
@@ -509,67 +509,14 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 16),
           ],
 
-          // Email label & quick account switch (Citizen / Admin)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Email',
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFFE2E8F0),
-                ),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _emailCtrl.text = 'test@infraksyon.local';
-                        _passwordCtrl.text = 'Password123!';
-                      });
-                    },
-                    child: Text(
-                      'Citizen',
-                      style: GoogleFonts.inter(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: _emailCtrl.text == 'test@infraksyon.local'
-                            ? AppColors.primaryOrange
-                            : _textMutedDark,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '  |  ',
-                    style: GoogleFonts.inter(
-                      fontSize: 11.5,
-                      color: _textMutedDark,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _emailCtrl.text = 'admin@infraksyon.local';
-                        _passwordCtrl.text = 'Admin123!';
-                      });
-                    },
-                    child: Text(
-                      'Admin',
-                      style: GoogleFonts.inter(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: _emailCtrl.text == 'admin@infraksyon.local'
-                            ? AppColors.primaryOrange
-                            : _textMutedDark,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          // Email label
+          Text(
+            'Email',
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFFE2E8F0),
+            ),
           ),
           const SizedBox(height: 6),
           TextFormField(

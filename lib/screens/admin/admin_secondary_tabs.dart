@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/api_config.dart';
 import '../../core/app_theme.dart';
 import '../../core/brand_widgets.dart';
 import '../../core/roxas_map_config.dart';
@@ -223,6 +224,16 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                               spacing: 8,
                               runSpacing: 6,
                               children: [
+                                if (u.idPhotoUrl != null || u.selfieUrl != null)
+                                  OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _showUserKycDialog(context, u),
+                                    icon: const Icon(
+                                      Icons.badge_outlined,
+                                      size: 16,
+                                    ),
+                                    label: const Text('View ID'),
+                                  ),
                                 if (u.status != 'approved')
                                   FilledButton.tonal(
                                     onPressed: () =>
@@ -256,9 +267,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             userInfo,
-                            if (u.role != 'admin' &&
-                                (u.status != 'approved' ||
-                                    u.status == 'pending')) ...[
+                            if (u.role != 'admin') ...[
                               const SizedBox(height: 10),
                               actions,
                             ],
@@ -281,6 +290,138 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  void _showUserKycDialog(BuildContext context, UserModel user) {
+    final idUrl = ApiConfig.resolveMediaUrl(user.idPhotoUrl);
+    final selfieUrl = ApiConfig.resolveMediaUrl(user.selfieUrl);
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: AppColors.pureWhite,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        user.fullName,
+                        style: GoogleFonts.poppins(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.navyDark,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                Text(
+                  '${user.email} · ${user.phone}\n${user.barangay} · ${user.address}\nID: ${user.idType}',
+                  style: GoogleFonts.inter(
+                    fontSize: 12.5,
+                    color: AppColors.mutedSlate,
+                    height: 1.4,
+                  ),
+                ),
+                if (idUrl != null) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    'Government ID Photo',
+                    style: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.charcoal,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.network(
+                      idUrl,
+                      height: 180,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ],
+                if (selfieUrl != null) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    'Selfie Verification',
+                    style: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.charcoal,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.network(
+                      selfieUrl,
+                      height: 180,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ],
+                if (user.status != 'approved') ...[
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      if (user.status == 'pending') ...[
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              Navigator.of(ctx).pop();
+                              widget.onUpdateStatus(user, 'rejected');
+                            },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AdminTierColors.immediateRed,
+                              side: const BorderSide(
+                                color: AdminTierColors.immediateRed,
+                              ),
+                            ),
+                            child: const Text('Decline'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.of(ctx).pop();
+                            widget.onUpdateStatus(user, 'approved');
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AdminTierColors.monitoringGreen,
+                          ),
+                          child: const Text('Approve User'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

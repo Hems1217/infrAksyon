@@ -242,28 +242,48 @@ async function initDatabase() {
   `);
 
   // Auto-ensure default Admin account exists on startup
-  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@infraksyon.local').trim().toLowerCase();
-  const adminPassword = process.env.ADMIN_PASSWORD || 'Admin123!';
+  const adminEmail = (process.env.ADMIN_EMAIL || 'arvics.bigueja@gmail.com')
+    .trim()
+    .toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD || '13579';
   const adminHash = await bcrypt.hash(adminPassword, 10);
-  await activePool.query(
-    `INSERT INTO users (
-      id, full_name, email, password_hash, phone, barangay, address,
-      id_type, status, role
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approved', 'admin')
-    ON DUPLICATE KEY UPDATE
-      role = 'admin',
-      status = 'approved'`,
-    [
-      '00000000-0000-4000-8000-000000000001',
-      'Municipal Engineering Admin',
-      adminEmail,
-      adminHash,
-      '09170000001',
-      'Municipal Engineering Office',
-      'Municipal Hall, Brgy. Paclasan, Roxas, Oriental Mindoro',
-      'Official LGU Employee ID',
-    ]
+
+  const [existingAdminByEmail] = await activePool.query(
+    'SELECT id FROM users WHERE email = ? LIMIT 1',
+    [adminEmail]
   );
+
+  if (existingAdminByEmail.length > 0) {
+    await activePool.query(
+      `UPDATE users
+       SET password_hash = ?, role = 'admin', status = 'approved'
+       WHERE id = ?`,
+      [adminHash, existingAdminByEmail[0].id]
+    );
+  } else {
+    await activePool.query(
+      `INSERT INTO users (
+        id, full_name, email, password_hash, phone, barangay, address,
+        id_type, status, role
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approved', 'admin')
+      ON DUPLICATE KEY UPDATE
+        email = VALUES(email),
+        password_hash = VALUES(password_hash),
+        full_name = VALUES(full_name),
+        role = 'admin',
+        status = 'approved'`,
+      [
+        '00000000-0000-4000-8000-000000000001',
+        'Municipal Engineering Admin',
+        adminEmail,
+        adminHash,
+        '09170000001',
+        'Municipal Engineering Office',
+        'Municipal Hall, Brgy. Paclasan, Roxas, Oriental Mindoro',
+        'Official LGU Employee ID',
+      ]
+    );
+  }
 
   // Backfill any existing incidents that don't have priority_score yet
   const [unscored] = await activePool.query(

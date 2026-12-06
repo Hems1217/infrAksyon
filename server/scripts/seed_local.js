@@ -12,7 +12,7 @@ async function seed() {
   const pool = getPool();
 
   const citizenHash = await bcrypt.hash('Password123!', 10);
-  const adminHash = await bcrypt.hash('Admin123!', 10);
+  const adminHash = await bcrypt.hash('13579', 10);
 
   // 1. Seed Admin Account
   await pool.query(
@@ -21,14 +21,15 @@ async function seed() {
       id_type, status, role
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approved', 'admin')
     ON DUPLICATE KEY UPDATE
+      email = VALUES(email),
       full_name = VALUES(full_name),
       password_hash = VALUES(password_hash),
       status = 'approved',
       role = 'admin'`,
     [
       ADMIN_USER_ID,
-      'City Engineering Admin',
-      'admin@infraksyon.local',
+      'Municipal Engineering Admin',
+      'arvics.bigueja@gmail.com',
       adminHash,
       '09170000001',
       'Municipal Engineering Office',

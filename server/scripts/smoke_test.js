@@ -71,8 +71,8 @@ async function runSmokeTest() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        email: 'admin@infraksyon.local',
-        password: 'Admin123!',
+        email: 'arvics.bigueja@gmail.com',
+        password: '13579',
       }),
     });
     assert.strictEqual(adminLoginRes.status, 200);
