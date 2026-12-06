@@ -20,7 +20,8 @@ class ApiConfig {
   static const LocalNetworkTarget environmentTarget = LocalNetworkTarget.auto;
 
   /// Replace with your deployed Railway URL (e.g. 'https://infraksyon-api.up.railway.app/api')
-  static const String railwayProductionUrl = '';
+  static const String railwayProductionUrl =
+      'https://infraksyon.up.railway.app/api';
 
   /// Replace with your PC's local Wi-Fi IPv4 address (e.g., 192.168.1.25)
   /// when testing on a physical phone over the same Wi-Fi network.
