@@ -478,28 +478,9 @@ class _MapTabState extends State<MapTab> {
                   },
                 ),
                 children: [
-                  if (_mode == MapViewMode.hybrid) ...[
-                    TileLayer(
-                      urlTemplate:
-                          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-                      userAgentPackageName: 'com.infraksyon.app',
-                    ),
-                    TileLayer(
-                      urlTemplate:
-                          'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
-                      userAgentPackageName: 'com.infraksyon.app',
-                    ),
-                    TileLayer(
-                      urlTemplate:
-                          'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-                      userAgentPackageName: 'com.infraksyon.app',
-                    ),
-                  ] else
-                    TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.infraksyon.app',
-                    ),
+                  ...RoxasMapConfig.buildBaseTileLayers(
+                    isHybrid: _mode == MapViewMode.hybrid,
+                  ),
                   // Major Roads, Minor Roads & Streets strictly inside Roxas, Oriental Mindoro
                   PolylineLayer(
                     polylines: RoxasMapConfig.buildRoadPolylines(

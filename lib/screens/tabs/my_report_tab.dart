@@ -901,28 +901,9 @@ class _MyReportTabState extends State<MyReportTab> {
                               },
                             ),
                             children: [
-                              if (_hybridMiniMap) ...[
-                                TileLayer(
-                                  urlTemplate:
-                                      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-                                  userAgentPackageName: 'com.infraksyon.app',
-                                ),
-                                TileLayer(
-                                  urlTemplate:
-                                      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
-                                  userAgentPackageName: 'com.infraksyon.app',
-                                ),
-                                TileLayer(
-                                  urlTemplate:
-                                      'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-                                  userAgentPackageName: 'com.infraksyon.app',
-                                ),
-                              ] else
-                                TileLayer(
-                                  urlTemplate:
-                                      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                  userAgentPackageName: 'com.infraksyon.app',
-                                ),
+                              ...RoxasMapConfig.buildBaseTileLayers(
+                                isHybrid: _hybridMiniMap,
+                              ),
                               PolylineLayer(
                                 polylines: RoxasMapConfig.buildRoadPolylines(
                                   _roadNetwork,

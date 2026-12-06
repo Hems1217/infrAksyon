@@ -201,6 +201,11 @@ void main() {
     expect(roads.any((r) => r.tier == 1), isTrue);
     expect(roads.any((r) => r.tier == 2), isTrue);
     expect(roads.any((r) => r.tier == 3), isTrue);
+
+    final hybridLayers = RoxasMapConfig.buildBaseTileLayers(isHybrid: true);
+    expect(hybridLayers.first.maxNativeZoom, 18);
+    final streetLayers = RoxasMapConfig.buildBaseTileLayers(isHybrid: false);
+    expect(streetLayers.first.maxNativeZoom, 19);
   });
 
   testWidgets('RoadDamageClassificationSection renders synchronized road damage choices',

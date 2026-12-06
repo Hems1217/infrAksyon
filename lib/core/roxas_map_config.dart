@@ -198,6 +198,41 @@ class RoxasMapConfig {
     return [...streets, ...minors, ...majors];
   }
 
+  /// Base tile layers for Hybrid satellite and Street views, capped at
+  /// maxNativeZoom 18 for Esri imagery so zooming fully in upscales cleanly
+  /// instead of requesting unavailable zoom-19 placeholder tiles.
+  static List<TileLayer> buildBaseTileLayers({required bool isHybrid}) {
+    if (!isHybrid) {
+      return [
+        TileLayer(
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          userAgentPackageName: 'com.infraksyon.app',
+          maxNativeZoom: 19,
+        ),
+      ];
+    }
+    return [
+      TileLayer(
+        urlTemplate:
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        userAgentPackageName: 'com.infraksyon.app',
+        maxNativeZoom: 18,
+      ),
+      TileLayer(
+        urlTemplate:
+            'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+        userAgentPackageName: 'com.infraksyon.app',
+        maxNativeZoom: 17,
+      ),
+      TileLayer(
+        urlTemplate:
+            'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+        userAgentPackageName: 'com.infraksyon.app',
+        maxNativeZoom: 17,
+      ),
+    ];
+  }
+
   /// Opaque outer mask hiding all municipalities outside Roxas, Oriental Mindoro.
   static Polygon buildMunicipalityOnlyMask({bool isHybrid = false}) {
     return Polygon(
