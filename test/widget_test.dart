@@ -203,7 +203,7 @@ void main() {
     expect(roads.any((r) => r.tier == 3), isTrue);
 
     final hybridLayers = RoxasMapConfig.buildBaseTileLayers(isHybrid: true);
-    expect(hybridLayers.first.maxNativeZoom, 18);
+    expect(hybridLayers.first.maxNativeZoom, 20);
     final streetLayers = RoxasMapConfig.buildBaseTileLayers(isHybrid: false);
     expect(streetLayers.first.maxNativeZoom, 19);
   });

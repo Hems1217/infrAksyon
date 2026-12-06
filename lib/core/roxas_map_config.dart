@@ -41,7 +41,7 @@ class RoxasMapConfig {
   );
 
   static const double minZoom = 12.0;
-  static const double maxZoom = 18.5;
+  static const double maxZoom = 19.5;
   static const double defaultZoom = 12.6;
 
   /// Outer world/region rectangle used with `holePointsList: [municipalBoundary]`
@@ -198,9 +198,9 @@ class RoxasMapConfig {
     return [...streets, ...minors, ...majors];
   }
 
-  /// Base tile layers for Hybrid satellite and Street views, capped at
-  /// maxNativeZoom 18 for Esri imagery so zooming fully in upscales cleanly
-  /// instead of requesting unavailable zoom-19 placeholder tiles.
+  /// Base tile layers for Hybrid satellite and Street views.
+  /// Hybrid uses Google Satellite Hybrid (lyrs=y) which serves crisp imagery
+  /// and labels up to zoom 20 across Roxas without missing-tile placeholders.
   static List<TileLayer> buildBaseTileLayers({required bool isHybrid}) {
     if (!isHybrid) {
       return [
@@ -214,21 +214,10 @@ class RoxasMapConfig {
     return [
       TileLayer(
         urlTemplate:
-            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            'https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+        subdomains: const ['mt0', 'mt1', 'mt2', 'mt3'],
         userAgentPackageName: 'com.infraksyon.app',
-        maxNativeZoom: 18,
-      ),
-      TileLayer(
-        urlTemplate:
-            'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
-        userAgentPackageName: 'com.infraksyon.app',
-        maxNativeZoom: 17,
-      ),
-      TileLayer(
-        urlTemplate:
-            'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-        userAgentPackageName: 'com.infraksyon.app',
-        maxNativeZoom: 17,
+        maxNativeZoom: 20,
       ),
     ];
   }
