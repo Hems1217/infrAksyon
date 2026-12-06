@@ -158,10 +158,34 @@ async function sendViaBrevoApi({ apiKey, sender, to, subject, text, html }) {
 }
 
 /**
+ * Normalizes and validates a Google Apps Script Web App URL.
+ */
+function normalizeGmailScriptUrl(rawUrl) {
+  let url = String(rawUrl || '').trim();
+  if (!url) return '';
+
+  // Remove accidental multi-account path segment (/macros/u/1/s/ -> /macros/s/)
+  url = url.replace(/\/macros\/u\/\d+\/s\//i, '/macros/s/');
+  return url;
+}
+
+/**
  * Sends an email via a Google Apps Script Web App deployed on a Gmail account over HTTPS.
  */
 async function sendViaGmailScript({ scriptUrl, secret, sender, to, subject, text, html }) {
-  const response = await fetch(scriptUrl, {
+  const normalizedUrl = normalizeGmailScriptUrl(scriptUrl);
+  if (/\/edit(\?.*)?$/i.test(normalizedUrl) || /\/home\/projects\//i.test(normalizedUrl)) {
+    throw new Error(
+      'GMAIL_SCRIPT_URL is the Apps Script editor link (/edit). Click Deploy -> New deployment -> Web app (Who has access: Anyone) and paste the Web app URL ending in /exec.'
+    );
+  }
+  if (/\/dev(\?.*)?$/i.test(normalizedUrl)) {
+    throw new Error(
+      'GMAIL_SCRIPT_URL ends in /dev (test URL). Deploy as a Web app and paste the public URL ending in /exec.'
+    );
+  }
+
+  const response = await fetch(normalizedUrl, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -187,14 +211,20 @@ async function sendViaGmailScript({ scriptUrl, secret, sender, to, subject, text
     parsed = null;
   }
 
+  const looksLikeHtml = /<!doctype|<html/i.test(bodyText);
+
   if (!response.ok) {
+    if (response.status === 404 || looksLikeHtml) {
+      throw new Error(
+        `Gmail Web App error (${response.status}): Make sure GMAIL_SCRIPT_URL in Railway is the exact Web app URL ending in /exec (Deploy -> New deployment -> Web app -> Who has access: Anyone).`
+      );
+    }
     throw new Error(
       `Gmail Web App error (${response.status}): ${parsed?.error || bodyText.slice(0, 140)}`
     );
   }
 
   if (!parsed || parsed.ok !== true) {
-    const looksLikeHtml = /<!doctype|<html/i.test(bodyText);
     throw new Error(
       looksLikeHtml
         ? "Gmail Web App returned a sign-in page — redeploy it with 'Who has access: Anyone'."
