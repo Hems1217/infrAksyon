@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const { getPool, dbConfig } = require('./config/db');
+const { isEmailDeliveryConfigured } = require('./utils/mailer');
 
 const authRoutes = require('./routes/auth');
 const { uploadRouter, serveUploadedImage, uploadsDir } = require('./routes/upload');
@@ -47,6 +48,7 @@ function createApp() {
         service: 'infrAksyon API',
         database: 'connected',
         dbHost: dbConfig.host,
+        emailConfigured: isEmailDeliveryConfigured(),
         timestamp: new Date().toISOString(),
       });
     } catch (err) {

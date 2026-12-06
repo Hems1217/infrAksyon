@@ -17,6 +17,35 @@ function generateOtpCode() {
   return String(crypto.randomInt(100000, 1000000));
 }
 
+function respondWithOtpDelivery(res, delivery, { email, code, sentMessage, devMessage }) {
+  if (delivery.delivered) {
+    return res.json({
+      message: sentMessage,
+      email,
+      provider: delivery.provider,
+    });
+  }
+
+  if (delivery.configured) {
+    return res.status(502).json({
+      error:
+        'Unable to send verification code email via Brevo right now. Please try again later or verify Brevo sender/API settings.',
+    });
+  }
+
+  if (process.env.DISABLE_DEV_OTP === 'true') {
+    return res.status(503).json({
+      error: 'Email verification delivery is not configured on the server.',
+    });
+  }
+
+  return res.json({
+    message: devMessage,
+    email,
+    devPreviewCode: code,
+  });
+}
+
 router.post('/send-email-verification', async (req, res, next) => {
   try {
     const email = String(req.body.email || '').trim().toLowerCase();
@@ -49,18 +78,12 @@ router.post('/send-email-verification', async (req, res, next) => {
 
     const delivery = await sendOtpEmail({ to: email, code, purpose: 'verify' });
 
-    const payload = {
-      message: delivery.deliveredViaSmtp
-        ? 'Verification code sent to your email.'
-        : 'Verification code generated. Check server console (dev mode).',
+    return respondWithOtpDelivery(res, delivery, {
       email,
-    };
-
-    if (!delivery.deliveredViaSmtp && process.env.DISABLE_DEV_OTP !== 'true') {
-      payload.devPreviewCode = code;
-    }
-
-    return res.json(payload);
+      code,
+      sentMessage: 'Verification code sent to your email.',
+      devMessage: 'Verification code generated. Check server console (dev mode).',
+    });
   } catch (err) {
     return next(err);
   }
@@ -245,18 +268,12 @@ router.post('/forgot-password', async (req, res, next) => {
 
     const delivery = await sendOtpEmail({ to: email, code, purpose: 'reset' });
 
-    const payload = {
-      message: delivery.deliveredViaSmtp
-        ? 'Password reset code sent to your email.'
-        : 'Password reset code generated. Check server console (dev mode).',
+    return respondWithOtpDelivery(res, delivery, {
       email,
-    };
-
-    if (!delivery.deliveredViaSmtp && process.env.DISABLE_DEV_OTP !== 'true') {
-      payload.devPreviewCode = code;
-    }
-
-    return res.json(payload);
+      code,
+      sentMessage: 'Password reset code sent to your email.',
+      devMessage: 'Password reset code generated. Check server console (dev mode).',
+    });
   } catch (err) {
     return next(err);
   }

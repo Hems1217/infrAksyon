@@ -359,6 +359,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ],
               ),
             ),
+          ] else if (_codeSent) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.statusResolvedBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.mark_email_read_outlined,
+                    color: AppColors.statusResolved,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Verification code sent to ${_emailCtrl.text.trim()}. Check your Gmail inbox or Spam folder.',
+                      style: GoogleFonts.inter(
+                        color: AppColors.statusResolved,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
           if (_codeSent) ...[
             const SizedBox(height: 20),

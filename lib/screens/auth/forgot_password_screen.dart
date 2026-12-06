@@ -61,7 +61,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         _devPreviewCode = preview;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password reset OTP code generated!')),
+        const SnackBar(content: Text('Password reset OTP code sent!')),
       );
     } catch (e) {
       if (!mounted) return;
@@ -197,6 +197,26 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             color: AppColors.statusPending,
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ] else if (_otpRequested) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.statusResolvedBg,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'Reset code sent to ${_emailCtrl.text.trim()}. Check your Gmail inbox or Spam folder.',
+                          style: GoogleFonts.inter(
+                            color: AppColors.statusResolved,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12.5,
                           ),
                         ),
                       ),
