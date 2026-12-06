@@ -9,6 +9,7 @@ import 'package:infraksyon/models/notification_model.dart';
 import 'package:infraksyon/models/user_model.dart';
 import 'package:infraksyon/screens/admin/admin_shell_screen.dart';
 import 'package:infraksyon/screens/auth/login_screen.dart';
+import 'package:infraksyon/screens/auth/register_screen.dart';
 import 'package:infraksyon/screens/main_shell_screen.dart';
 import 'package:infraksyon/screens/tabs/home_tab.dart';
 import 'package:infraksyon/screens/tabs/map_tab.dart';
@@ -435,5 +436,35 @@ void main() {
     await tester.pump();
     expectNoLayoutError(tester);
     expect(find.byType(AppSidebar), findsOneWidget);
+  });
+
+  testWidgets('RegisterScreen renders basic fill-up form, age, OTP, password, and ID/Selfie camera tiles',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const RegisterScreen(),
+      ),
+    );
+    await tester.pump();
+    expectNoLayoutError(tester);
+
+    expect(find.text('Create Resident Account'), findsOneWidget);
+    expect(find.text('Age'), findsOneWidget);
+    expect(find.text('Full Name (e.g. Juan Dela Cruz)'), findsOneWidget);
+    expect(find.text('Gmail / Email address'), findsOneWidget);
+    expect(find.text('Send Verification Code'), findsOneWidget);
+    expect(find.text('Password (min 8 characters)'), findsOneWidget);
+    expect(find.text('Re-type Password'), findsOneWidget);
+    expect(find.text('Gov. ID Picture'), findsOneWidget);
+    expect(find.text('Selfie Photo'), findsOneWidget);
+    expect(find.text('Create Account'), findsOneWidget);
   });
 }

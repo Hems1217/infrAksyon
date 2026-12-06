@@ -28,7 +28,7 @@ function isLocalPlaceholderEmail(email) {
 }
 
 /**
- * Resolves the sender identity for Brevo API and SMTP delivery.
+ * Resolves the sender identity for Brevo API, Gmail Web App, and SMTP delivery.
  */
 function resolveSender() {
   const defaultName = (process.env.BREVO_SENDER_NAME || '').trim() || 'infrAksyon';
@@ -36,6 +36,7 @@ function resolveSender() {
     process.env.BREVO_SENDER_EMAIL,
     process.env.MAIL_FROM,
     process.env.SMTP_FROM,
+    process.env.SMTP_USER,
   ];
 
   for (const candidate of candidates) {
@@ -69,7 +70,7 @@ function getSmtpConfig() {
 
 function getTransporter(smtpConfig) {
   if (!smtpConfig) return null;
-  const cacheKey = `${smtpConfig.host}:${smtpConfig.port}:${smtpConfig.user}`;
+  const cacheKey = `${smtpConfig.host}:${smtpConfig.port}:${smtpConfig.user}:${smtpConfig.pass.slice(-4)}`;
   if (cachedTransporter && cachedTransporterKey === cacheKey) {
     return cachedTransporter;
   }
@@ -80,6 +81,9 @@ function getTransporter(smtpConfig) {
     port: smtpConfig.port,
     secure: smtpConfig.secure,
     auth: { user: smtpConfig.user, pass: smtpConfig.pass },
+    connectionTimeout: 6000,
+    greetingTimeout: 6000,
+    socketTimeout: 8000,
   });
   return cachedTransporter;
 }
@@ -128,7 +132,7 @@ async function sendViaBrevoApi({ apiKey, sender, to, subject, text, html }) {
       textContent: text,
       htmlContent: html,
     }),
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(10000),
   });
 
   const bodyText = await response.text();
@@ -153,6 +157,60 @@ async function sendViaBrevoApi({ apiKey, sender, to, subject, text, html }) {
   };
 }
 
+/**
+ * Sends an email via a Google Apps Script Web App deployed on a Gmail account over HTTPS.
+ */
+async function sendViaGmailScript({ scriptUrl, secret, sender, to, subject, text, html }) {
+  const response = await fetch(scriptUrl, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify({
+      secret: secret || undefined,
+      senderName: sender.name,
+      to,
+      subject,
+      text,
+      html,
+    }),
+    redirect: 'follow',
+    signal: AbortSignal.timeout(12000),
+  });
+
+  const bodyText = await response.text();
+  let parsed = null;
+  try {
+    parsed = bodyText ? JSON.parse(bodyText) : null;
+  } catch (_) {
+    parsed = null;
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      `Gmail Web App error (${response.status}): ${parsed?.error || bodyText.slice(0, 140)}`
+    );
+  }
+
+  if (!parsed || parsed.ok !== true) {
+    const looksLikeHtml = /<!doctype|<html/i.test(bodyText);
+    throw new Error(
+      looksLikeHtml
+        ? "Gmail Web App returned a sign-in page — redeploy it with 'Who has access: Anyone'."
+        : `Gmail Web App rejected request: ${parsed?.error || bodyText.slice(0, 140)}`
+    );
+  }
+
+  return {
+    delivered: true,
+    deliveredViaSmtp: true,
+    configured: true,
+    provider: 'gmail-apps-script',
+    messageId: null,
+  };
+}
+
 async function sendViaSmtp({ smtpConfig, sender, to, subject, text, html }) {
   const smtp = getTransporter(smtpConfig);
   const info = await smtp.sendMail({
@@ -173,17 +231,31 @@ async function sendViaSmtp({ smtpConfig, sender, to, subject, text, html }) {
 }
 
 function isEmailDeliveryConfigured() {
-  return Boolean((process.env.BREVO_API_KEY || '').trim() || getSmtpConfig());
+  return Boolean(
+    (process.env.BREVO_API_KEY || '').trim() ||
+      (process.env.GMAIL_SCRIPT_URL || '').trim() ||
+      getSmtpConfig()
+  );
+}
+
+function formatDeliveryFailureMessage(errors) {
+  const joined = errors.join(' | ');
+  if (/timeout|etimedout|econnrefused|ehostunreach/i.test(joined)) {
+    return 'Outbound SMTP port (465/587) is blocked or timed out on this server. Set GMAIL_SCRIPT_URL (Gmail HTTPS Web App) or BREVO_API_KEY in Railway Variables to send OTPs over HTTPS.';
+  }
+  return joined || 'Email delivery failed.';
 }
 
 /**
- * Sends a 6-digit OTP email using Brevo HTTP API first, then SMTP if configured.
- * Falls back to local console OTP logging only when no provider is configured.
+ * Sends a 6-digit OTP email using HTTPS providers first (Brevo API, Gmail Apps Script),
+ * then SMTP with short timeouts, or local console fallback when unconfigured.
  */
 async function sendOtpEmail({ to, code, purpose }) {
   const { label, subject, text, html } = buildOtpEmailContent({ code, purpose });
   const sender = resolveSender();
   const brevoApiKey = (process.env.BREVO_API_KEY || '').trim();
+  const gmailScriptUrl = (process.env.GMAIL_SCRIPT_URL || '').trim();
+  const gmailScriptSecret = (process.env.GMAIL_SCRIPT_SECRET || '').trim();
   const smtpConfig = getSmtpConfig();
 
   const errors = [];
@@ -199,6 +271,25 @@ async function sendOtpEmail({ to, code, purpose }) {
         html,
       });
       console.log(`[infrAksyon Mailer] Sent ${label} to ${to} via Brevo API.`);
+      return result;
+    } catch (err) {
+      console.error('[infrAksyon Mailer]', err.message);
+      errors.push(err.message);
+    }
+  }
+
+  if (gmailScriptUrl) {
+    try {
+      const result = await sendViaGmailScript({
+        scriptUrl: gmailScriptUrl,
+        secret: gmailScriptSecret,
+        sender,
+        to,
+        subject,
+        text,
+        html,
+      });
+      console.log(`[infrAksyon Mailer] Sent ${label} to ${to} via Gmail Apps Script.`);
       return result;
     } catch (err) {
       console.error('[infrAksyon Mailer]', err.message);
@@ -224,18 +315,22 @@ async function sendOtpEmail({ to, code, purpose }) {
     }
   }
 
-  if (brevoApiKey || smtpConfig) {
+  if (brevoApiKey || gmailScriptUrl || smtpConfig) {
     return {
       delivered: false,
       deliveredViaSmtp: false,
       configured: true,
-      provider: brevoApiKey ? 'brevo-api' : 'smtp',
-      error: errors.join(' | '),
+      provider: brevoApiKey
+        ? 'brevo-api'
+        : gmailScriptUrl
+          ? 'gmail-apps-script'
+          : 'smtp',
+      error: formatDeliveryFailureMessage(errors),
     };
   }
 
   console.log('\n==================================================');
-  console.log(`[infrAksyon OTP] ${label} (no Brevo/SMTP configured)`);
+  console.log(`[infrAksyon OTP] ${label} (no email provider configured)`);
   console.log(`Recipient : ${to}`);
   console.log(`6-Digit OTP: ${code}`);
   console.log('==================================================\n');

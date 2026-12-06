@@ -96,6 +96,43 @@ async function run() {
     } finally {
       await new Promise((resolve) => mockBrevo.close(resolve));
     }
+
+    // 3. Mock Google Apps Script Gmail Web App relay
+    delete process.env.BREVO_API_KEY;
+    delete process.env.BREVO_API_URL;
+    let capturedScriptReq = null;
+    const mockGas = http.createServer((req, res) => {
+      let body = '';
+      req.on('data', (chunk) => {
+        body += chunk;
+      });
+      req.on('end', () => {
+        capturedScriptReq = JSON.parse(body || '{}');
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true }));
+      });
+    });
+
+    await new Promise((resolve) => mockGas.listen(0, '127.0.0.1', resolve));
+    const gasPort = mockGas.address().port;
+    try {
+      process.env.GMAIL_SCRIPT_URL = `http://127.0.0.1:${gasPort}/exec`;
+      process.env.GMAIL_SCRIPT_SECRET = 'top-secret';
+      assert.strictEqual(isEmailDeliveryConfigured(), true);
+      const gasSent = await sendOtpEmail({
+        to: 'anyuser@gmail.com',
+        code: '789012',
+        purpose: 'verify',
+      });
+      assert.strictEqual(gasSent.delivered, true);
+      assert.strictEqual(gasSent.provider, 'gmail-apps-script');
+      assert.strictEqual(capturedScriptReq.to, 'anyuser@gmail.com');
+      assert.strictEqual(capturedScriptReq.secret, 'top-secret');
+      assert.ok(capturedScriptReq.subject.includes('789012'));
+      console.log('PASS: Gmail Apps Script HTTPS relay');
+    } finally {
+      await new Promise((resolve) => mockGas.close(resolve));
+    }
   } finally {
     Object.keys(process.env).forEach((key) => {
       if (!(key in savedEnv)) delete process.env[key];

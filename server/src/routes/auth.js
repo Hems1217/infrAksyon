@@ -29,7 +29,8 @@ function respondWithOtpDelivery(res, delivery, { email, code, sentMessage, devMe
   if (delivery.configured) {
     return res.status(502).json({
       error:
-        'Unable to send verification code email via Brevo right now. Please try again later or verify Brevo sender/API settings.',
+        delivery.error ||
+        'Unable to send verification code email right now. Please check email delivery configuration.',
     });
   }
 
@@ -135,15 +136,26 @@ router.post('/register', async (req, res, next) => {
     const password = String(req.body.password || '');
     const fullName = String(req.body.full_name || '').trim();
     const phone = String(req.body.phone || '').trim();
+    const parsedAge =
+      req.body.age === undefined || req.body.age === null || req.body.age === ''
+        ? null
+        : Number(req.body.age);
     const barangay = String(req.body.barangay || '').trim();
     const address = String(req.body.address || '').trim();
     const idType = String(req.body.id_type || '').trim();
     const idPhotoUrl = req.body.id_photo_url ? String(req.body.id_photo_url).trim() : null;
     const selfieUrl = req.body.selfie_url ? String(req.body.selfie_url).trim() : null;
+    const inlineOtp = req.body.otp_code ? String(req.body.otp_code).trim() : '';
 
     if (!isValidEmail(email) || password.length < 8) {
       return res.status(400).json({
         error: 'Valid email and password (at least 8 characters) are required.',
+      });
+    }
+
+    if (parsedAge === null || !Number.isInteger(parsedAge) || parsedAge < 15 || parsedAge > 120) {
+      return res.status(400).json({
+        error: 'Please enter a valid age (15 to 120).',
       });
     }
 
@@ -156,12 +168,26 @@ router.post('/register', async (req, res, next) => {
     const pool = getPool();
 
     const [verifRows] = await pool.query(
-      'SELECT verified FROM email_verifications WHERE email = ? LIMIT 1',
+      'SELECT * FROM email_verifications WHERE email = ? LIMIT 1',
       [email]
     );
-    if (!verifRows.length || verifRows[0].verified !== 1) {
+    let isVerified = Boolean(verifRows.length && verifRows[0].verified === 1);
+    if (!isVerified && verifRows.length && /^\d{6}$/.test(inlineOtp)) {
+      const record = verifRows[0];
+      if (new Date(record.code_expires).getTime() >= Date.now()) {
+        const otpMatch = await bcrypt.compare(inlineOtp, record.code_hash);
+        if (otpMatch) {
+          await pool.query(
+            'UPDATE email_verifications SET verified = 1, verified_at = NOW() WHERE email = ?',
+            [email]
+          );
+          isVerified = true;
+        }
+      }
+    }
+    if (!isVerified) {
       return res.status(400).json({
-        error: 'Please verify your email address with the 6-digit code first.',
+        error: 'Please enter and verify the 6-digit OTP code sent to your email.',
       });
     }
 
@@ -178,10 +204,10 @@ router.post('/register', async (req, res, next) => {
 
     await pool.query(
       `INSERT INTO users (
-        id, full_name, email, password_hash, phone, barangay, address,
+        id, full_name, email, password_hash, phone, age, barangay, address,
         id_type, id_photo_url, selfie_url, status, role
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'resident')`,
-      [id, fullName, email, passwordHash, phone, barangay, address, idType, idPhotoUrl, selfieUrl]
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'resident')`,
+      [id, fullName, email, passwordHash, phone, parsedAge, barangay, address, idType, idPhotoUrl, selfieUrl]
     );
 
     const notifId = uuidv4();

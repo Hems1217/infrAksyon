@@ -111,6 +111,7 @@ async function initDatabase() {
       email VARCHAR(255) NOT NULL UNIQUE,
       password_hash VARCHAR(255) NOT NULL,
       phone VARCHAR(40) NOT NULL,
+      age INT DEFAULT NULL,
       barangay VARCHAR(120) NOT NULL,
       address TEXT NOT NULL,
       id_type VARCHAR(100) NOT NULL,
@@ -187,6 +188,16 @@ async function initDatabase() {
   `);
 
   // Safe auto-migration for existing tables
+  const [userCols] = await activePool.query(
+    `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'users'`,
+    [dbName]
+  );
+  const existingUserCols = new Set(userCols.map((c) => c.COLUMN_NAME));
+  if (!existingUserCols.has('age')) {
+    await activePool.query('ALTER TABLE users ADD COLUMN age INT DEFAULT NULL AFTER phone');
+  }
+
   const [cols] = await activePool.query(
     `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
      WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'incidents'`,

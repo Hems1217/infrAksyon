@@ -206,7 +206,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  '${u.email} · ${u.barangay} · ID: ${u.idType}',
+                                  '${u.email}${u.age != null ? ' · Age ${u.age}' : ''} · ${u.barangay} · ID: ${u.idType}',
                                   style: GoogleFonts.inter(
                                     fontSize: 12,
                                     color: AppColors.mutedSlate,
@@ -330,7 +330,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                   ],
                 ),
                 Text(
-                  '${user.email} · ${user.phone}\n${user.barangay} · ${user.address}\nID: ${user.idType}',
+                  '${user.email} · ${user.phone}${user.age != null ? ' · Age ${user.age}' : ''}\n${user.barangay} · ${user.address}\nID: ${user.idType}',
                   style: GoogleFonts.inter(
                     fontSize: 12.5,
                     color: AppColors.mutedSlate,

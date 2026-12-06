@@ -78,11 +78,13 @@ class AuthService {
     required String password,
     required String fullName,
     required String phone,
+    int? age,
     required String barangay,
     required String address,
     required String idType,
     String? idPhotoUrl,
     String? selfieUrl,
+    String? otpCode,
   }) async {
     final res = await _api.post(
       '/auth/register',
@@ -92,11 +94,14 @@ class AuthService {
         'password': password,
         'full_name': fullName.trim(),
         'phone': phone.trim(),
+        'age': ?age,
         'barangay': barangay.trim(),
         'address': address.trim(),
         'id_type': idType.trim(),
         'id_photo_url': idPhotoUrl,
         'selfie_url': selfieUrl,
+        if (otpCode != null && otpCode.trim().isNotEmpty)
+          'otp_code': otpCode.trim(),
       },
     );
     final token = (res['token'] ?? '').toString();

@@ -3,6 +3,7 @@ class UserModel {
   final String fullName;
   final String email;
   final String phone;
+  final int? age;
   final String barangay;
   final String address;
   final String idType;
@@ -17,6 +18,7 @@ class UserModel {
     required this.fullName,
     required this.email,
     required this.phone,
+    this.age,
     required this.barangay,
     required this.address,
     required this.idType,
@@ -42,6 +44,7 @@ class UserModel {
       fullName: (json['full_name'] ?? '').toString(),
       email: (json['email'] ?? '').toString(),
       phone: (json['phone'] ?? '').toString(),
+      age: json['age'] != null ? int.tryParse(json['age'].toString()) : null,
       barangay: (json['barangay'] ?? '').toString(),
       address: (json['address'] ?? '').toString(),
       idType: (json['id_type'] ?? '').toString(),

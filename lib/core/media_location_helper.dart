@@ -7,6 +7,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'app_theme.dart';
+import 'in_app_camera_stub.dart'
+    if (dart.library.js_interop) 'in_app_camera_web.dart';
 import 'roxas_map_config.dart';
 
 enum GpsLockStatus {
@@ -186,13 +188,28 @@ class MediaLocationHelper {
     return completer.future;
   }
 
-  /// Opens rear camera (on Android/iOS/Web) or falls back safely to photo picker
-  /// if running on desktop platforms without a native camera delegate.
+  /// Opens rear/front camera (using the live in-app camera on Web or native
+  /// device camera on Android/iOS) and falls back safely to Gallery if needed.
   static Future<CapturedPhotoResult?> pickPhoto({
     required BuildContext context,
     ImageSource source = ImageSource.camera,
     CameraDevice preferredCamera = CameraDevice.rear,
+    String cameraTitle = 'In-App Camera',
   }) async {
+    if (kIsWeb && source == ImageSource.camera) {
+      final webCapture = await openInAppWebCamera(
+        context: context,
+        preferredCamera: preferredCamera,
+        title: cameraTitle,
+      );
+      if (webCapture == null) return null;
+      return CapturedPhotoResult(
+        file: webCapture.file,
+        bytes: webCapture.bytes,
+        usedGalleryFallback: webCapture.usedGalleryFallback,
+      );
+    }
+
     var effectiveSource = source;
     var usedFallback = false;
 

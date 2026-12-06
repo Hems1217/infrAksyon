@@ -26,6 +26,7 @@ function sanitizeUser(row) {
     full_name: row.full_name,
     email: row.email,
     phone: row.phone,
+    age: row.age ?? null,
     barangay: row.barangay,
     address: row.address,
     id_type: row.id_type,
